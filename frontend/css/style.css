@@ -319,3 +319,21 @@ main {
 .legal th { background: #f0f0f0; }
 .legal-updated { font-size: 0.85rem; color: var(--muted); }
 .legal-links { margin-top: 2rem; font-size: 0.9rem; }
+
+/* Guide pages: site name in the header (the page title is the h1), price tables, call to action */
+.site-name { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.5px; opacity: 1 !important; margin-top: 0 !important; }
+.site-name a { color: inherit; text-decoration: none; }
+.legal h1 { font-size: 1.5rem; line-height: 1.3; margin-bottom: 0.25rem; }
+.guide h2 { font-size: 1.1rem; margin: 1.5rem 0 0.5rem; }
+.legal > h2 { font-size: 1.1rem; margin: 1.5rem 0 0.5rem; }
+.breadcrumb { font-size: 0.85rem; margin-bottom: 0.5rem; }
+.table-wrap { overflow-x: auto; }
+.price-table td:not(:first-child), .price-table th:not(:first-child) { white-space: nowrap; }
+.table-note { font-size: 0.8rem; color: var(--muted); }
+.guide-cta { margin: 1.5rem 0; text-align: center; }
+.button { display: inline-block; background: var(--accent); color: #fff !important; font-weight: 600; padding: 0.75rem 1.5rem; border-radius: 6px; text-decoration: none; }
+.guide-list { list-style: none; padding-left: 0 !important; }
+.guide-list li { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 0.6rem; }
+.guide-list a { font-weight: 700; display: block; margin-bottom: 0.2rem; }
+.guide-list span { font-size: 0.875rem; color: var(--muted); }
+.home-guides { text-align: center; font-size: 0.9rem; margin-top: 1.5rem; }

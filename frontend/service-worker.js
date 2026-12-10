@@ -1,4 +1,4 @@
-const CACHE = 'kerbside-v28';
+const CACHE = 'kerbside-v29';
 const STATIC = [
   '/',
   '/css/style.css',
