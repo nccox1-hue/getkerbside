@@ -27,6 +27,32 @@ export const NOT_REGIONAL = new Set([
   'engine-management-light', 'air-con-regas-r134a', 'air-con-regas-r1234yf',
 ]);
 
+// Fuel-type filter (CEO 2026-12-24): jobs hidden once the lookup shows the car can't need them.
+// Fuel type comes free with every DVSA/DVLA lookup. Unknown or unusual fuel types show everything.
+// Electric cars: no engine, exhaust, fuel system or gearbox in the ICE sense. Service prices are oil services, so hidden too.
+export const NOT_FOR_ELECTRIC = new Set([
+  'full-service', 'service-mot', 'interim-service',
+  'timing-belt', 'timing-belt-water-pump', 'wet-belt-puretech', 'timing-chain', 'clutch', 'clutch-dmf',
+  'gearbox-manual', 'gearbox-auto', 'alternator', 'starter-motor', 'water-pump', 'thermostat', 'engine-mount',
+  'power-steering-leak', 'power-steering-pump',
+  'exhaust-leak-repair', 'exhaust-mount', 'exhaust-section', 'catalytic-converter', 'lambda-sensor', 'egr-valve',
+  'dpf-clean', 'dpf-replacement', 'exhaust-smoke-diagnosis', 'emissions-diagnosis', 'engine-management-light',
+  'fuel-cap', 'fuel-leak-repair', 'fuel-pipe-replacement',
+]);
+// Petrol cars have no diesel particulate filter
+export const NOT_FOR_PETROL = new Set(['dpf-clean', 'dpf-replacement']);
+// PureTech is a petrol engine
+export const NOT_FOR_DIESEL = new Set(['wet-belt-puretech']);
+
+// Map the lookup's fuel type to the filter that applies (DVSA says "Electric", DVLA says "ELECTRICITY")
+export function excludedForFuel(fuelType) {
+  const f = String(fuelType ?? '').trim().toLowerCase();
+  if (f === 'electric' || f === 'electricity') return NOT_FOR_ELECTRIC;
+  if (f === 'petrol') return NOT_FOR_PETROL;
+  if (f === 'diesel') return NOT_FOR_DIESEL;
+  return new Set();
+}
+
 export const CATEGORIES = [
   {
     id: 'full-service',
@@ -107,6 +133,18 @@ export const CATEGORIES = [
     keywords: ['timing belt|cambelt'],
   },
   {
+    // Researched 2026-12-25 (CEO sign-off same day). PSA/Stellantis 1.0/1.2 PureTech only;
+    // Ford EcoBoost wet belts cost more and have only one independent source, so not covered.
+    id: 'wet-belt-puretech',
+    researched: true,
+    label: 'Wet timing belt (1.2 PureTech)',
+    min: 580, max: 900,
+    safety_critical: true,
+    mot_testable: false,
+    confidence: 'medium',
+    keywords: ['timing belt|cambelt'],
+  },
+  {
     id: 'timing-belt-water-pump',
     researched: true,
     label: 'Timing belt (cambelt) + water pump',
@@ -129,9 +167,10 @@ export const CATEGORIES = [
   },
   {
     id: 'clutch-dmf',
+    researched: true,
     asks_transmission: true,
     label: 'Clutch + dual-mass flywheel',
-    min: 800, max: 1500,
+    min: 800, max: 1350,
     safety_critical: false,
     mot_testable: false,
     confidence: 'medium',

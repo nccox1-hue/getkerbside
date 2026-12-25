@@ -1,5 +1,5 @@
 import { lookupVehicle, warmUp } from './api.js';
-import { CATEGORIES, SHOW_UNRESEARCHED, REGIONS, NOT_REGIONAL } from './benchmarks.js';
+import { CATEGORIES, SHOW_UNRESEARCHED, REGIONS, NOT_REGIONAL, excludedForFuel } from './benchmarks.js';
 
 warmUp();
 
@@ -31,18 +31,31 @@ regionSelect.addEventListener('change', () => {
 // Unresearched categories are hidden once the launch switch is off
 const LISTED = SHOW_UNRESEARCHED ? CATEGORIES : CATEGORIES.filter(c => c.researched);
 
-if (!SHOW_UNRESEARCHED) {
-  document.getElementById('coverage-hint').textContent =
-    `Covers ${LISTED.length} common servicing and repair jobs, each researched. Can't see yours? We're adding more regularly.`;
-}
+const coverageHint = document.getElementById('coverage-hint');
 
-// Populate category dropdown, A–Z by label
-[...LISTED].sort((a, b) => a.label.localeCompare(b.label, 'en-GB')).forEach(cat => {
-  const opt = document.createElement('option');
-  opt.value = cat.id;
-  opt.textContent = cat.label;
-  categorySelect.appendChild(opt);
-});
+// Fill the repair dropdown A–Z, leaving out jobs that can't apply to this car's fuel type.
+// Called on load (fuel unknown, so everything listed) and again after each vehicle lookup.
+function populateCategories(fuelType) {
+  const excluded = excludedForFuel(fuelType);
+  const shown = LISTED.filter(c => !excluded.has(c.id));
+  const previous = categorySelect.value;
+  categorySelect.querySelectorAll('option:not([value=""])').forEach(o => o.remove());
+  [...shown].sort((a, b) => a.label.localeCompare(b.label, 'en-GB')).forEach(cat => {
+    const opt = document.createElement('option');
+    opt.value = cat.id;
+    opt.textContent = cat.label;
+    categorySelect.appendChild(opt);
+  });
+  categorySelect.value = shown.some(c => c.id === previous) ? previous : '';
+  categorySelect.dispatchEvent(new Event('change'));
+
+  if (!SHOW_UNRESEARCHED) {
+    const isElectric = excluded.has('full-service');
+    coverageHint.textContent = isElectric
+      ? `Showing the ${shown.length} researched jobs that apply to electric cars. EV servicing isn't priced yet.`
+      : `Covers ${shown.length} common servicing and repair jobs, each researched. Can't see yours? We're adding more regularly.`;
+  }
+}
 
 // Ask manual or automatic only for gearbox and clutch jobs
 categorySelect.addEventListener('change', () => {
@@ -66,6 +79,8 @@ categorySelect.addEventListener('change', () => {
   }
 });
 
+populateCategories(null);
+
 // Phase 1 — VRM lookup
 vrnForm.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -78,6 +93,7 @@ vrnForm.addEventListener('submit', async (e) => {
   try {
     _vehicleData = await lookupVehicle(vrn);
     renderVehicleCard(_vehicleData);
+    populateCategories(_vehicleData.mot_history?.fuelType ?? _vehicleData.vehicle_details?.fuelType);
     quoteForm.hidden = false;
     quotePrompt.hidden = true;
   } catch (err) {

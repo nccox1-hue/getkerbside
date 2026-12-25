@@ -32,6 +32,17 @@ function bounds(id, variant) {
   return v;
 }
 
+// Cost bar: the rest-of-UK range on one fixed £0–£1,000 scale, so colour means the same on every guide.
+// The gradient is sized to the whole track, so a segment's colour matches its position.
+const SCALE_MAX = 1000;
+function costBar(min, max) {
+  const l = Math.min(min, SCALE_MAX) / SCALE_MAX;
+  const w = Math.max(Math.min(max, SCALE_MAX) / SCALE_MAX - l, 0.02);
+  const pos = w >= 1 ? 0 : (l / (1 - w)) * 100;
+  const pct = v => `${+(v * 100).toFixed(2)}%`;
+  return `<span class="cost-bar" aria-hidden="true"><span style="left:${pct(l)};width:${pct(w)};background-size:${+(100 / w).toFixed(2)}% 100%;background-position:${+pos.toFixed(2)}% 0"></span></span>`;
+}
+
 const helpers = {
   // National range, e.g. "£450–£750"
   range: (id, variant) => { const b = bounds(id, variant); return span(b.min, b.max); },
@@ -47,11 +58,14 @@ const helpers = {
       const cells = regions.map(r => fixed || r.factor === 1
         ? span(b.min, b.max)
         : span(regional(b.min, r.factor), regional(b.max, r.factor)));
-      return `<tr><td>${label || category(id).label}</td>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`;
+      return `<tr><td>${label || category(id).label}${costBar(b.min, b.max)}</td>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`;
     }).join('\n');
     return `<div class="table-wrap"><table class="price-table">\n<thead>${head}</thead>\n<tbody>\n${body}\n</tbody>\n</table></div>
-<p class="table-note">Total price at a UK independent garage: parts, labour and VAT. Main dealers usually charge more.</p>`;
+<p class="table-note">Total price at a UK independent garage: parts, labour and VAT. Main dealers usually charge more. Each range is built from at least 3 independent published UK prices for the same job, checked October to December 2026. The bar shows the rest-of-UK range on a scale from £0 to £1,000, green to red.</p>`;
   },
+  // Source note for a GOV.UK or DVSA fact: the claim gets a * in the text, this goes under the paragraph
+  src: (name, url, checked = 'December 2026') =>
+    `<p class="source">* Source: <a href="${url}">${name}</a>. Checked ${checked}.</p>`,
   cta: (text = 'Check your quote') =>
     `<p class="guide-cta"><a class="button" href="/">${text}</a></p>`,
 };
@@ -65,6 +79,7 @@ function page({ title, description, canonical, body }) {
   <meta name="description" content="${description}" />
   <title>${title} — Kerbside</title>
   <link rel="canonical" href="${SITE}${canonical}" />
+  <link rel="preload" href="/assets/fonts/inter-latin-wght.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
@@ -107,7 +122,7 @@ ${related ? `<h2>Related guides</h2>\n<ul>\n${related}\n</ul>` : ''}
 }
 
 const index = `<h1>Car repair cost guides</h1>
-<p>Plain-English guides to what common car repairs cost at UK independent garages, what's included, and what to ask before you agree to the work. Every price comes from the same researched ranges as the Kerbside quote checker.</p>
+<p>What common repairs cost at UK independent garages, and what to ask before you agree. Every price comes from the same researched ranges as the Kerbside quote checker.</p>
 <ul class="guide-list">
 ${GUIDES.map(g => `<li><a href="/guides/${g.slug}">${g.title}</a><span>${g.description}</span></li>`).join('\n')}
 </ul>
