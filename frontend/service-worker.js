@@ -1,4 +1,4 @@
-const CACHE = 'kerbside-v31';
+const CACHE = 'kerbside-v32';
 const STATIC = [
   '/',
   '/css/style.css',
@@ -34,8 +34,18 @@ self.addEventListener('fetch', event => {
   if (event.request.url.includes('/api/')) {
     return;
   }
-  // Static shell: cache-first, fall back to network
+  // Static files: network-first so a deploy reaches returning visitors on their next visit,
+  // not the one after. The cache is the offline fallback, refreshed with each successful fetch.
+  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
   event.respondWith(
-    caches.match(event.request).then(cached => cached || fetch(event.request))
+    fetch(event.request)
+      .then(response => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then(c => c.put(event.request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
