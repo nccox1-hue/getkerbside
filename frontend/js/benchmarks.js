@@ -53,6 +53,18 @@ export function excludedForFuel(fuelType) {
   return new Set();
 }
 
+// Age filter (CEO 2026-12-25): R134a air con gas has been banned in new cars since 1 January 2017
+// (EU MAC Directive 2006/40/EC, retained in UK law), so a car first built or registered from then can't need it.
+// Uses the earliest date the lookup gives, so an older import registered here later still sees R134a.
+// R1234yf isn't hidden for older cars: some models switched to it from about 2013.
+const R134A_BANNED_FROM = '2017-01-01';
+export function excludedForAge(dates) {
+  const known = dates.filter(d => /^\d{4}-\d{2}/.test(String(d ?? ''))).map(d => String(d).slice(0, 10).padEnd(10, '-01')); // DVLA gives "YYYY-MM"
+  if (!known.length) return new Set();
+  const earliest = known.sort()[0];
+  return earliest >= R134A_BANNED_FROM ? new Set(['air-con-regas-r134a']) : new Set();
+}
+
 export const CATEGORIES = [
   {
     id: 'full-service',

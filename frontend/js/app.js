@@ -1,5 +1,5 @@
 import { lookupVehicle, warmUp } from './api.js';
-import { CATEGORIES, SHOW_UNRESEARCHED, REGIONS, NOT_REGIONAL, excludedForFuel } from './benchmarks.js';
+import { CATEGORIES, SHOW_UNRESEARCHED, REGIONS, NOT_REGIONAL, excludedForFuel, excludedForAge } from './benchmarks.js';
 
 warmUp();
 
@@ -33,11 +33,14 @@ const LISTED = SHOW_UNRESEARCHED ? CATEGORIES : CATEGORIES.filter(c => c.researc
 
 const coverageHint = document.getElementById('coverage-hint');
 
-// Fill the repair dropdown A–Z, leaving out jobs that can't apply to this car's fuel type.
-// Called on load (fuel unknown, so everything listed) and again after each vehicle lookup.
-function populateCategories(fuelType) {
-  const excluded = excludedForFuel(fuelType);
-  const shown = LISTED.filter(c => !excluded.has(c.id));
+// Fill the repair dropdown A–Z, leaving out jobs that can't apply to this car (fuel type, age).
+// Called on load (vehicle unknown, so everything listed) and again after each vehicle lookup.
+function populateCategories(vehicle) {
+  const mot = vehicle?.mot_history ?? {};
+  const dvla = vehicle?.vehicle_details ?? {};
+  const excluded = excludedForFuel(mot.fuelType ?? dvla.fuelType);
+  const shown = LISTED.filter(c => !excluded.has(c.id)
+    && !excludedForAge([mot.manufactureDate, mot.registrationDate, mot.firstUsedDate, dvla.monthOfFirstRegistration]).has(c.id));
   const previous = categorySelect.value;
   categorySelect.querySelectorAll('option:not([value=""])').forEach(o => o.remove());
   [...shown].sort((a, b) => a.label.localeCompare(b.label, 'en-GB')).forEach(cat => {
@@ -93,7 +96,7 @@ vrnForm.addEventListener('submit', async (e) => {
   try {
     _vehicleData = await lookupVehicle(vrn);
     renderVehicleCard(_vehicleData);
-    populateCategories(_vehicleData.mot_history?.fuelType ?? _vehicleData.vehicle_details?.fuelType);
+    populateCategories(_vehicleData);
     quoteForm.hidden = false;
     quotePrompt.hidden = true;
   } catch (err) {
